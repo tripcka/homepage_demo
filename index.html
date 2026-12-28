@@ -310,8 +310,8 @@ const pageHead=(en,ko,d)=>`<div class="ph1"><div class="wrap">${LANG=='ko'?`<spa
 const GQ=encodeURIComponent('서울특별시 강서구 마곡중앙로 161-8'),GMAP={open:'https://www.google.com/maps/search/?api=1&query='+GQ,dir:'https://www.google.com/maps/dir/?api=1&destination='+GQ,embed:'https://www.google.com/maps?q='+GQ+'&z=16&output=embed&hl='};
 let mapBlocked=window.self!==window.top;
 document.addEventListener('securitypolicyviolation',e=>{if(/frame/.test(e.effectiveDirective||e.violatedDirective||'')){mapBlocked=true;$$('#gmap iframe').forEach(f=>f.remove())}});
-function initMap(){const box=$('#gmap');if(!box||mapBlocked)return;const f=document.createElement('iframe');f.hidden=true;f.loading='lazy';f.title='Google Maps';f.referrerPolicy='no-referrer-when-downgrade';f.src=GMAP.embed+LANG;
- f.onload=()=>setTimeout(()=>{if(!mapBlocked)f.hidden=false},400);box.append(f)}
+function initMap(){const box=$('#gmap');if(!box||mapBlocked)return;const f=document.createElement('iframe');f.style.opacity='0';f.style.transition='opacity .4s';f.title='Google Maps';f.referrerPolicy='no-referrer-when-downgrade';f.src=GMAP.embed+LANG;
+ f.onload=()=>setTimeout(()=>{if(!mapBlocked)f.style.opacity='1'},300);box.append(f)}
 const locBlock=()=>`<div class="loc"><div class="gmap" id="gmap"><div class="gfb"><span class="pin"></span><b>서울 강서구 마곡중앙로 161-8</b><span>7층 제오씨 711호</span><a class="btn s" href="${GMAP.open}" target="_blank" rel="noopener">Google 지도에서 열기 ↗</a>
  <small>이 미리보기 화면에서는 외부 지도를 불러올 수 없어 링크로 대신합니다. 실제 사이트에서는 이 자리에 Google 지도가 표시됩니다.</small></div></div><div><h3 style="font-size:24px">서울특별시 강서구<br>마곡중앙로 161-8</h3>
  <table class="spec"><tr><th>상세 주소</th><td>7층 제오씨 711호</td></tr><tr><th>공항</th><td>김포국제공항 인근 (서울 강서구 마곡지구)</td></tr><tr><th>주차</th><td>지상 60대, 전기차 충전 6면</td></tr><tr><th>전화</th><td class="num">02-000-0000</td></tr></table>
