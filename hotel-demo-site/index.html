@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>호텔 공식 홈페이지 구축 데모 | 반응형·다국어·관리자</title>
+<meta name="claude:search" content="가상의 호텔 반응형 홈페이지 프로토타입입니다. 메인 롤링 배너와 예약 검색, 스페셜 오퍼, 객실, 다이닝, 부대시설, 위치, 호텔 소개 화면을 둘러보고 관리자 화면에서 메인 배너, 팝업 배너, 게시판, 오퍼를 추가하고 수정할 수 있습니다. 한국어와 영어를 전환할 수 있고, 베이지 톤의 산세리프 디자인이며 모든 내용은 더미 데이터입니다. 호텔 웹사이트 목업, 호텔 CMS 데모.">
+<style>
+@font-face{font-family:"SUIT Variable";font-weight:100 900;font-display:swap;src:url("fonts/SUIT-Variable.woff2") format("woff2-variations")}
+/* 서체: SUIT 한 벌로 한글과 영문을 함께 쓴다. 제목은 굵고 좁은 자간, 섹션 제목은 영문 대문자. */
+/* 설계: 베이지를 바탕으로 한 웜 뉴트럴. 짙은 고동색 글자, 브론즈 포인트 하나. 사진이 주인공이고 선은 얇게, 면은 베이지 농도 차이로 나눈다. 최대 폭 1240px. */
+:root{color-scheme:light;--ink:#2b231c;--paper:#f4ede1;--card:#fcf9f3;--sand:#eae0cf;--accent:#7d5c38;--mute:#6a5d51;--rule:#c9b99f;--wash:var(--sand);--line:1px solid var(--rule);--hair:1px solid #dfd3bf;
+--disp:"SUIT Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--body:var(--disp);--w:1240px;--g:clamp(16px,4vw,40px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.65 var(--body);word-break:keep-all;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:700;line-height:1.25;margin:0;text-wrap:balance}p{margin:0}
+a{color:inherit}img{max-width:100%;display:block}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--g)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:var(--line);background:var(--ink);color:var(--card);font-weight:600;text-decoration:none;cursor:pointer;border-radius:0;white-space:nowrap}
+.btn:hover{background:var(--card);color:var(--ink)}.btn.o{background:var(--card);color:var(--ink)}.btn.o:hover{background:var(--ink);color:var(--card)}.btn.s{min-height:38px;padding:0 14px;font-size:14px}
+.en{font:600 12px/1 var(--body);letter-spacing:.22em;text-transform:uppercase}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.util{border-bottom:var(--hair);font-size:13px}.util .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px;flex-wrap:wrap}
+.tag{border:var(--hair);padding:1px 8px;font-size:12px;font-weight:600}
+.hd{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:var(--line)}
+.hd .wrap{display:flex;align-items:center;gap:24px;min-height:72px}
+.logo{font:900 22px/1 var(--disp);letter-spacing:.08em;text-decoration:none;display:flex;flex-direction:column;gap:5px}.logo small{font:600 10px/1 var(--body);letter-spacing:.42em}
+.nav{display:flex;gap:4px;margin:0 auto;list-style:none;padding:0}
+.nav a{display:block;padding:10px 16px;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.nav a:hover,.nav a[aria-current]{border-bottom-color:var(--ink)}
+.burger{display:none;width:48px;height:48px;border:var(--line);background:var(--card);cursor:pointer;margin-left:auto;font-size:20px}
+@media(max-width:960px){.burger{display:block}.hd .btn{display:none}
+.nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--card);border-bottom:var(--line);flex-direction:column;gap:0;margin:0}
+.nav.open{display:flex}.nav a{padding:16px var(--g);border-bottom:var(--hair);font-size:18px}.nav a[aria-current]{background:var(--ink);color:var(--card)}}
+body[data-r=admin] .util,body[data-r=admin] .hd,body[data-r=admin] .ft,body[data-r=admin] .mbook{display:none}
+</style>
+<div class="util"><div class="wrap"><span><span class="tag">더미 데이터</span> 구현 범위 테스트용 가상 호텔입니다</span><span class="ur"><span class="lang" role="group" aria-label="Language"><button data-a="lang" data-id="ko" aria-pressed="true">KO</button><button data-a="lang" data-id="en" aria-pressed="false">EN</button></span><a href="#admin">관리자 페이지 →</a></span></div></div>
+<header class="hd"><div class="wrap">
+  <a class="logo" href="#home" aria-label="트리피카 호텔 홈">TRIPICA<small>FOREST RETREAT</small></a>
+  <button class="burger" id="burger" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav">☰</button>
+  <ul class="nav" id="nav">
+    <li><a href="#offers">오퍼</a></li><li><a href="#rooms">객실</a></li><li><a href="#dining">다이닝</a></li><li><a href="#facilities">부대시설</a></li><li><a href="#about">호텔 소개</a></li>
+  </ul>
+  <button class="btn" data-a="book">예약하기</button>
+</div></header>
+
+<style>
+/* 이미지 자리: 실제 사진 대신 흑백 패턴 + 라벨. 업로드한 사진은 흑백으로 표시 */
+.ph{position:relative;background-color:var(--card);border:var(--hair);display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:120px}
+.ph span{background:var(--card);border:var(--hair);padding:4px 10px;font:600 11px/1.4 var(--body);letter-spacing:.14em;text-align:center;max-width:86%}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.p0{background-image:repeating-linear-gradient(45deg,var(--rule) 0 1px,transparent 1px 14px)}
+.p1{background-image:repeating-linear-gradient(-45deg,var(--rule) 0 1px,transparent 1px 18px)}
+.p2{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:22px 22px}
+.p3{background-image:radial-gradient(var(--rule) 1.3px,transparent 1.7px);background-size:14px 14px}
+.p4{background-image:repeating-linear-gradient(0deg,var(--rule) 0 1px,transparent 1px 10px)}
+.p5{background-image:repeating-linear-gradient(45deg,var(--rule) 0 1px,transparent 1px 20px),repeating-linear-gradient(-45deg,var(--rule) 0 1px,transparent 1px 20px)}
+.r169{aspect-ratio:16/9}.r43{aspect-ratio:4/3}.r32{aspect-ratio:3/2}
+
+.hero{position:relative;border-bottom:var(--line)}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.slides::-webkit-scrollbar{display:none}
+.slide{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;height:clamp(440px,52vw,620px)}
+.slide .ph{position:absolute;inset:0;border:0;min-height:0}.slide .ph span{position:absolute;right:var(--g);top:20px}
+.cap{position:absolute;left:max(var(--g),calc((100% - var(--w))/2 + var(--g)));bottom:96px;background:var(--card);border:var(--line);padding:clamp(20px,3vw,36px);max-width:min(560px,calc(100% - 2*var(--g)));display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.cap h2{font-size:clamp(26px,4vw,46px);font-weight:900}
+.hctl{position:absolute;right:max(var(--g),calc((100% - var(--w))/2 + var(--g)));bottom:96px;display:flex;border:var(--line);background:var(--card)}
+.hctl button{width:48px;height:48px;border:0;border-left:var(--hair);background:var(--card);cursor:pointer;font-size:16px}.hctl button:first-child{border-left:0}.hctl button:hover{background:var(--ink);color:var(--card)}
+.hctl output{display:flex;align-items:center;padding:0 14px;border-left:var(--hair);font-weight:600;font-size:14px}
+.bk{position:relative;z-index:2;margin-top:-56px;background:var(--card);border:var(--line);display:grid;grid-template-columns:1.2fr 1.2fr .8fr .8fr 1fr auto}
+.bk label{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-right:var(--hair);font-size:12px;font-weight:600;letter-spacing:.06em;min-width:0}
+.bk input,.bk select{border:0;background:var(--card);font-size:16px;font-weight:500;padding:4px 0;width:100%;min-width:0;border-radius:0}
+.bk .btn{min-height:100%;border:0}
+.bkmsg{font-size:13px;font-weight:600;padding-top:8px;min-height:28px}
+.ntc{display:flex;gap:14px;align-items:center;border-bottom:var(--hair);padding:14px 0;font-size:15px;text-decoration:none}
+.ntc b{border:var(--hair);padding:0 8px;font-size:12px;flex:none}.ntc span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+@media(max-width:960px){.bk{grid-template-columns:1fr 1fr;margin-top:-40px}.bk label{border-bottom:var(--hair)}.bk label:nth-child(even){border-right:0}.bk label.wide,.bk .btn{grid-column:1/-1;border-right:0}.bk .btn{min-height:54px}
+.cap{bottom:104px}.hctl{bottom:52px;right:var(--g)}.slide{height:560px}.cap h2{font-size:28px}}
+</style>
+
+<style>
+.sec{padding:clamp(56px,8vw,104px) 0}.sec+.sec{border-top:var(--hair)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:clamp(24px,4vw,44px);flex-wrap:wrap}
+.sh h2{font-size:clamp(28px,4vw,44px);font-weight:900;margin-top:12px}.sh a{font-weight:600;text-underline-offset:5px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,32px)}.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(16px,2.4vw,32px)}
+.card{display:flex;flex-direction:column;border:var(--line);background:var(--card);min-width:0}.card .ph{border:0;border-bottom:var(--line)}
+.cb{padding:20px;display:flex;flex-direction:column;gap:10px;flex:1}.cb h3{font-size:21px}.cb p{color:var(--mute);font-size:15px}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:var(--hair);padding-top:12px;margin-top:auto;font-size:14px;flex-wrap:wrap}
+.price{font:700 19px/1 var(--disp)}.chip{border:var(--hair);padding:1px 9px;font-size:12px;font-weight:600;align-self:flex-start}
+.rm{display:grid;grid-template-columns:300px 1fr;border:var(--line)}
+.rml{display:flex;flex-direction:column;border-right:var(--line)}
+.rml button{text-align:left;padding:18px 20px;background:var(--card);border:0;border-bottom:var(--hair);cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.rml button:last-child{border-bottom:0}.rml button[aria-selected=true]{background:var(--ink);color:var(--card)}.rml button small{font-weight:400}
+.rmd{display:grid;grid-template-columns:1.3fr 1fr;min-width:0}.rmd .ph{border:0;border-right:var(--hair);min-height:340px}
+.rmi{padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:16px;align-items:flex-start}.rmi h3{font-size:28px}
+.spec{width:100%;border-collapse:collapse;font-size:14px}.spec th,.spec td{border-top:var(--hair);padding:9px 0;text-align:left;vertical-align:top}.spec th{width:92px;font-weight:600}.spec tr:last-child>*{border-bottom:var(--hair)}
+.fac{display:grid;grid-template-columns:repeat(3,1fr);border:var(--line)}
+.fac>div{padding:24px;border-right:var(--hair);border-bottom:var(--hair);display:flex;flex-direction:column;gap:8px;min-width:0}
+.fac>div:nth-child(3n){border-right:0}.fac>div:nth-last-child(-n+3){border-bottom:0}.fac h3{font-size:20px}.fac p{font-size:14px;color:var(--mute)}.fac .ph{min-height:0;height:110px;margin-bottom:8px}
+.loc{display:grid;grid-template-columns:1.2fr 1fr;border:var(--line)}.loc svg{width:100%;height:100%;min-height:320px;display:block;border-right:var(--line)}
+.loc>div{padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+@media(max-width:960px){.g3{grid-template-columns:1fr 1fr}.rm{grid-template-columns:1fr}.rml{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:var(--line)}
+.rml button{flex:none;border-bottom:0;border-right:var(--hair);padding:14px 16px}.rml button small{display:none}
+.fac{grid-template-columns:1fr 1fr}.fac>div:nth-child(3n){border-right:var(--hair)}.fac>div:nth-child(2n){border-right:0}.fac>div:nth-last-child(-n+3){border-bottom:var(--hair)}.fac>div:nth-last-child(-n+2){border-bottom:0}
+.loc{grid-template-columns:1fr}.loc svg{border-right:0;border-bottom:var(--line);min-height:260px}}
+@media(max-width:640px){.g3,.g2{grid-template-columns:1fr}.rmd{grid-template-columns:1fr}.rmd .ph{border-right:0;border-bottom:var(--hair);min-height:220px}
+.fac{grid-template-columns:1fr}.fac>div{border-right:0!important;border-bottom:var(--hair)!important}.fac>div:last-child{border-bottom:0!important}}
+
+.ph1{border-bottom:var(--line);padding:clamp(36px,6vw,72px) 0}.ph1 h1{font-size:clamp(34px,6vw,64px);font-weight:900;margin:14px 0 10px}.ph1 p{color:var(--mute);max-width:60ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}.chips button{min-height:40px;padding:0 16px;border:var(--line);background:var(--card);font-weight:600;cursor:pointer}.chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.row{display:grid;grid-template-columns:1fr 1fr;border:var(--line);margin-bottom:clamp(16px,2.4vw,32px)}.row .ph{border:0;min-height:300px}
+.row>div:last-child{padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;gap:14px;align-items:flex-start;border-left:var(--line)}
+.row:nth-child(even) .ph{order:2}.row:nth-child(even)>div:last-child{border-left:0;border-right:var(--line)}.row h3{font-size:28px}
+@media(max-width:760px){.row{grid-template-columns:1fr}.row .ph{order:0!important;min-height:200px}.row>div:last-child{border:0!important;border-top:var(--line)!important}}
+.board{border-top:var(--line)}.board details{border-bottom:var(--hair)}
+.board summary{display:flex;gap:14px;align-items:center;padding:16px 4px;cursor:pointer;list-style:none}.board summary::-webkit-details-marker{display:none}
+.board summary b{flex:1;min-width:0}.board summary time{font-size:14px;color:var(--mute);flex:none}
+.board details[open] summary{border-bottom:1px dashed var(--ink)}.board .bd{padding:18px 4px 24px;white-space:pre-line;max-width:70ch}
+.bt{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}.inp{min-height:44px;border:var(--line);padding:0 12px;background:var(--card);border-radius:0;min-width:0}
+.empty{padding:40px 0;text-align:center;color:var(--mute);border-bottom:var(--hair)}
+.about{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,72px);align-items:start}.about p+p{margin-top:14px}
+@media(max-width:760px){.about{grid-template-columns:1fr}}
+
+.ft{background:var(--ink);color:var(--card);padding:56px 0 96px;margin-top:0}.ft .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+.ft h4{font:600 12px/1 var(--body);letter-spacing:.2em;margin-bottom:14px}.ft ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14px}.ft a{text-decoration:none}.ft a:hover{text-decoration:underline}
+.ft :focus-visible{outline-color:var(--card)}.ft .logo{margin-bottom:16px}.ft small{display:block;font-size:13px;line-height:1.8}
+.cp{grid-column:1/-1;border-top:1px solid var(--card);padding-top:18px;font-size:12px}
+@media(max-width:760px){.ft .wrap{grid-template-columns:1fr 1fr}.ft .wrap>div:first-child{grid-column:1/-1}}
+.mbook{display:none}@media(max-width:960px){.mbook{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:25;border-top:2px solid var(--card);min-height:56px;width:100%;font-size:17px}}
+
+dialog{border:var(--line);padding:0;width:min(620px,calc(100% - 32px));max-height:calc(100% - 32px);background:var(--card);color:var(--ink);border-radius:0}dialog::backdrop{background:rgba(0,0,0,.72)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:var(--line);position:sticky;top:0;background:var(--card);z-index:1}.dh h3{font-size:20px}
+.dx{width:40px;height:40px;border:var(--line);background:var(--card);cursor:pointer;font-size:16px;flex:none}.dx:hover{background:var(--ink);color:var(--card)}
+.dc{padding:20px;display:flex;flex-direction:column;gap:16px}.df{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:14px 20px;border-top:var(--hair)}
+.url{border:1px dashed var(--ink);padding:12px;font:500 13px/1.6 ui-monospace,Menlo,monospace;word-break:break-all;background:var(--wash)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--card);border:2px solid var(--card);padding:12px 20px;font-weight:600;z-index:99;max-width:calc(100% - 32px);font-size:14px}
+
+/* 관리자 */
+.adm{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.as{background:var(--ink);color:var(--card);padding:24px 0;display:flex;flex-direction:column;gap:4px}.as :focus-visible{outline-color:var(--card);outline-offset:-4px}
+.as .logo{padding:0 20px 20px}.as button,.as a{display:block;width:100%;text-align:left;background:var(--ink);color:var(--card);border:0;padding:13px 20px;cursor:pointer;text-decoration:none;font-weight:500;border-left:6px solid var(--ink)}
+.as button[aria-current]{background:var(--card);color:var(--ink);font-weight:700}.as button:hover,.as a:hover{text-decoration:underline}.as .sp{margin-top:auto}
+.am{padding:clamp(20px,3vw,40px);min-width:0;background:var(--wash)}.am h1{font-size:28px;font-weight:900}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}.ad{color:var(--mute);font-size:14px;margin-bottom:22px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}.tile{background:var(--card);border:var(--line);padding:18px;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer}
+.tile b{font:900 34px/1 var(--disp)}.tile span{font-size:13px;font-weight:600}.tile small{font-size:12px;color:var(--mute)}
+.al{list-style:none;padding:0;margin:0;border:var(--line);background:var(--card)}.al li{display:flex;gap:14px;align-items:center;padding:12px 14px;border-bottom:var(--hair)}.al li:last-child{border-bottom:0}
+.al .ph{width:92px;height:60px;min-height:0;flex:none}.al .ph span{display:none}
+.amn{flex:1;min-width:0;display:flex;flex-direction:column}.amn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.amn span{font-size:13px;color:var(--mute)}
+.aa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.ib{min-width:38px;height:38px;border:var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:13px;padding:0 8px}.ib:hover:not(:disabled){background:var(--ink);color:var(--card)}.ib:disabled{border-style:dashed;cursor:default}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border:var(--line);height:38px;padding:0 10px;background:var(--card);cursor:pointer}.sw[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.off b{text-decoration:line-through}
+.fm{display:grid;gap:14px}.fm label{display:grid;gap:5px;font-size:13px;font-weight:600}.fm input:not([type=checkbox]):not([type=file]),.fm select,.fm textarea{border:var(--line);padding:10px 12px;font-size:15px;font-weight:400;background:var(--card);border-radius:0;width:100%}
+.fm textarea{min-height:110px;resize:vertical}.fm .ck{display:flex;align-items:center;gap:10px}.fm .ck input{width:22px;height:22px;accent-color:var(--ink)}
+.fm .err{font-size:13px;font-weight:700}.fm .err::before{content:"! "}.f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:var(--card);border:var(--line);padding:clamp(16px,2.4vw,28px);max-width:760px}.panel+.panel{margin-top:20px}.panel h2{font-size:20px;margin-bottom:14px}
+.note{border:1px dashed var(--ink);background:var(--card);padding:12px 14px;font-size:13px;margin-top:20px;max-width:760px}
+@media(max-width:860px){.adm{grid-template-columns:1fr}.as{flex-direction:row;overflow-x:auto;padding:0;gap:0}.as .logo{display:none}.as button,.as a{width:auto;white-space:nowrap;padding:16px 16px;border-left:0}.as .sp{margin:0}
+.tiles{grid-template-columns:1fr 1fr}.al li{flex-wrap:wrap}.aa{width:100%;justify-content:flex-start}.f2{grid-template-columns:1fr}}
+
+/* 베이지 테마 다듬기 */
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}.sh h2,.ph1 h1,.am h1{font-weight:600}.logo{font-weight:700}
+.en{color:var(--accent)}.tag,.chip{border-color:var(--accent);color:var(--accent)}
+.btn{border:1px solid var(--ink);letter-spacing:.02em;transition:background .2s,color .2s,border-color .2s}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.o{background:transparent;color:var(--ink)}.btn.o:hover{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.util{background:var(--ink);color:var(--card);border:0}.util .tag{border-color:var(--card);color:var(--card)}.util :focus-visible{outline-color:var(--card)}
+.hd{background:rgba(244,237,225,.95);backdrop-filter:blur(8px);border-bottom:var(--hair)}
+.nav a:hover,.nav a[aria-current]{border-bottom-color:var(--accent)}
+.burger,.inp,.ib,.sw,.dx,.chips button,.fm input:not([type=checkbox]):not([type=file]),.fm select,.fm textarea{border-color:#9c8a6f}
+.ph{border:0}.card .ph{border:0}
+.slide{background:var(--ink)}.slide .ph{background-color:var(--ink)}.slide .ph:not(:has(img)){opacity:.35}
+.slide::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(28,20,14,.72),rgba(28,20,14,0) 55%),linear-gradient(90deg,rgba(28,20,14,.6),rgba(28,20,14,0) 65%)}
+.cap{background:none;border:0;padding:0;color:#fff;z-index:1;gap:16px}.cap .en{color:#ead9bd}
+.cap h2{font-size:clamp(30px,4.6vw,56px);text-shadow:0 2px 24px rgba(0,0,0,.4)}.cap p{max-width:44ch;font-size:17px;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.cap .btn{background:var(--paper);border-color:var(--paper);color:var(--ink)}.cap .btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.hctl{border:0;background:rgba(252,249,243,.94)}
+.bk{border:0;box-shadow:0 24px 60px -24px rgba(60,42,22,.5)}.bk label{color:var(--accent)}.bk input,.bk select{color:var(--ink);background:var(--card)}
+.bk .btn{background:var(--accent);color:#fff}.bk .btn:hover{background:var(--ink)}
+.sec+.sec{border-top:0}.sec:nth-of-type(even){background:var(--sand)}.ph1{background:var(--sand);border-bottom:0}
+.card,.rm,.fac,.loc,.row{border:0;background:var(--card);box-shadow:0 18px 44px -30px rgba(60,42,22,.55)}
+.card{transition:transform .25s}.card:hover{transform:translateY(-4px)}.card .ph img{transition:transform .7s}.card:hover .ph img{transform:scale(1.04)}
+.fac .ph{height:190px;margin:-24px -24px 12px}.r219{aspect-ratio:21/9;min-height:220px}
+.am{background:var(--paper)}dialog{border:0;box-shadow:0 30px 80px -20px rgba(30,20,10,.6)}dialog::backdrop{background:rgba(28,20,14,.7)}
+.ft{color:#efe6d8}.ft small,.ft ul{color:#d9cbb5}
+
+/* 산세리프(SUIT) 타이포그래피 */
+body{letter-spacing:-.005em}h1,h2,h3,h4{font-weight:700;letter-spacing:-.02em}
+.sh h2,.ph1 h1,.am h1{font-weight:700}.sh h2,.ph1 h1{text-transform:uppercase;letter-spacing:-.01em}
+.sh h2{font-size:clamp(28px,3.6vw,40px);line-height:1.2;margin-top:6px}.ph1 h1{font-size:clamp(34px,5.4vw,60px);margin:8px 0 12px}
+.kc{font:600 14px/1.4 var(--body);color:var(--accent);letter-spacing:.02em}
+.logo{font:800 22px/1 var(--body);letter-spacing:.2em}.logo small{font-weight:500;letter-spacing:.34em}
+.nav a{font-size:15px;font-weight:500;letter-spacing:-.01em}
+.cap h2{font-weight:700;letter-spacing:-.03em;line-height:1.18}.cap p{font-weight:400}
+.cb h3,.fac h3,.rmi h3,.row h3{font-weight:700;letter-spacing:-.02em}.price,.tile b{font-family:var(--body);font-weight:700;letter-spacing:-.01em}
+.bk label{text-transform:uppercase;letter-spacing:.08em;font-size:11px}.bk input,.bk select{letter-spacing:0}
+.ur{display:flex;align-items:center;gap:14px}.lang{display:inline-flex}
+.lang button{background:none;border:0;color:inherit;font:600 12px/1 var(--body);letter-spacing:.1em;padding:8px;cursor:pointer;opacity:.55}
+.lang button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:5px}
+
+/* 모션: 짧고 한 번만. 스크롤로 들어오는 블록은 살짝 떠오르고, 화면 전환은 페이드. 줄어든 모션 설정에서는 전부 꺼진다. */
+@keyframes vfade{from{opacity:0}}@keyframes vrise{from{opacity:0;transform:translateY(10px)}}
+#view.vin{animation:vfade .45s ease}
+.rv{opacity:0;transform:translateY(18px)}.rv.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.slide .cap>*{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.slide:not(.on) .cap>*{opacity:0;transform:translateY(14px)}
+.slide.on .cap>:nth-child(2){transition-delay:.08s}.slide.on .cap>:nth-child(3){transition-delay:.16s}.slide.on .cap>:nth-child(4){transition-delay:.24s}
+.slide .ph img{transition:transform 7s ease-out}.slide.on .ph img{transform:scale(1.05)}
+#rmd>*{animation:vfade .4s ease}
+dialog[open]{animation:vrise .24s ease}dialog[open]::backdrop{animation:vfade .24s ease}
+.nav a{transition:border-color .2s}.hd{transition:box-shadow .3s}.hd.sc{box-shadow:0 10px 30px -18px rgba(60,42,22,.5)}
+
+.gmap{position:relative;min-height:340px;border-right:var(--line);display:flex;align-items:center;justify-content:center;background-color:var(--sand);background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:44px 44px}
+.loc>.gmap{padding:0;flex-direction:row;align-items:center}
+.gmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gfb{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;background:var(--card);padding:24px;margin:24px;max-width:360px;box-shadow:0 18px 44px -30px rgba(60,42,22,.55)}.gfb b{font-size:20px}.gfb small{font-size:12px;color:var(--mute);line-height:1.6}
+.pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent);margin-bottom:6px}
+@media(max-width:960px){.gmap{border-right:0;border-bottom:var(--line);min-height:300px}}
+</style>
+
+<main id="view"></main>
+
+<footer class="ft"><div class="wrap">
+  <div><a class="logo" href="#home">TRIPICA<small>FOREST RETREAT</small></a>
+    <small>서울특별시 강서구 마곡중앙로 161-8 7층 제오씨 711호 (예시 주소)<br>대표전화 02-000-0000 · 객실예약 02-000-0001<br>reservation@tripica-hotel.example</small></div>
+  <div><h4>HOTEL</h4><ul><li><a href="#about">호텔 소개</a></li><li><a href="#rooms">객실</a></li><li><a href="#dining">다이닝</a></li><li><a href="#facilities">부대시설</a></li></ul></div>
+  <div><h4>RESERVATION</h4><ul><li><a href="#offers">스페셜 오퍼</a></li><li><a href="#home" data-a="book">객실 예약</a></li><li><a href="#location">오시는 길</a></li></ul></div>
+  <div><h4>INFORMATION</h4><ul><li><a href="#about">공지사항</a></li><li>이용약관</li><li><b>개인정보처리방침</b></li><li><a href="#admin">관리자</a></li></ul></div>
+  <p class="cp">(주)트리피카호텔앤리조트 · 대표 홍길동 · 사업자등록번호 000-00-00000 · 본 페이지의 모든 정보는 구현 테스트용 더미 데이터입니다.</p>
+</div></footer>
+<button class="btn mbook" data-a="book">예약하기</button>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>LANG=='en'?'KRW '+Number(n||0).toLocaleString('en-US'):Number(n||0).toLocaleString('ko-KR')+'원';
+const P=(o,k)=>LANG=='en'&&o[k+'_en']||o[k];
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const TODAY=ymd(new Date());
+const uid=()=>'i'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+const pat=id=>'p'+([...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%6);
+
+/* ---------- 고정 더미 데이터 ---------- */
+const I=n=>'img/'+n+'.jpg';
+const IMG={b1:I('aerial'),b2:I('room-double'),b3:I('fire'),o1:I('fire'),o2:I('room-twin'),o3:I('jacuzzi'),o4:I('dining')};
+const ROOMS=[
+ {id:'DXD',type:'디럭스',name:'디럭스 더블',size:32,cap:'성인 2인',bed:'킹 1',view:'포레스트 뷰',price:220000,im:I('room-double'),desc:'천장까지 닿는 창으로 소나무 숲이 들어오는 기본 객실. 침대 발치 벤치와 원목 사이드 테이블을 두었습니다.'},
+ {id:'DXT',type:'디럭스',name:'디럭스 트윈',size:36,cap:'성인 3인',bed:'퀸 1 + 싱글 1',view:'포레스트 뷰',price:240000,im:I('room-twin'),desc:'월넛 헤드보드의 퀸과 싱글 침대를 나란히 둔 객실. 오후 내내 볕이 드는 남향입니다.'},
+ {id:'PRO',type:'프리미어',name:'프리미어 더블',size:41,cap:'성인 2인 + 어린이 1인',bed:'킹 1',view:'가든 뷰',price:310000,im:I('room-double'),pos:'left',desc:'돌담 정원 쪽으로 난 코너 객실. 두 면의 창에서 계절이 바뀌는 숲을 볼 수 있습니다.'},
+ {id:'FAM',type:'프리미어',name:'패밀리 트윈',size:48,cap:'성인 4인',bed:'퀸 2',view:'밸리 뷰',price:340000,im:I('room-twin'),pos:'right',desc:'계곡을 향한 가족형 객실. 유아 침구와 스텝 스툴을 무료로 대여합니다.'},
+ {id:'JST',type:'스위트',name:'주니어 스위트',size:56,cap:'성인 2인 + 어린이 2인',bed:'킹 1 + 소파베드',view:'포레스트 뷰',price:450000,im:I('room-double'),pos:'right',desc:'거실과 침실이 나뉜 스위트. 투숙 중 라운지 조식과 해피아워가 포함됩니다.'},
+ {id:'TST',type:'스위트',name:'트리피카 스위트',size:88,cap:'성인 4인',bed:'킹 1 + 퀸 1',view:'파노라마 밸리 뷰',price:890000,im:I('room-twin'),pos:'left',desc:'언덕 가장 위쪽의 독채. 전용 데크에 자쿠지와 배럴 사우나를 갖춘 시그니처 객실입니다.'}];
+const DINING=[
+ {name:'더 테이블',kind:'올데이 다이닝',floor:'본관 1층',hours:'조식 07:00–10:00 · 런치 12:00–14:30 · 디너 18:00–21:30',seats:'64석',im:I('dining'),desc:'암반과 노출 콘크리트를 마주한 창가에서 강원 제철 식재료로 차린 코스를 냅니다.'},
+ {name:'글라스 룸',kind:'프라이빗 다이닝',floor:'본관 1층',hours:'런치 12:00 · 디너 18:30 (예약제)',seats:'룸 2실, 각 10인',im:I('dining'),pos:'right',desc:'수집한 유리 공예품으로 창턱을 채운 별실. 가족 모임과 소규모 행사에 맞춥니다.'},
+ {name:'라이트 가든 라운지',kind:'라운지 & 바',floor:'본관 필로티',hours:'10:00–24:00 (점등 17:30)',seats:'48석',im:I('lights'),desc:'전구 수만 개를 감은 나무 아래 야외 라운지. 뱅쇼와 시그니처 칵테일을 냅니다.'},
+ {name:'파이어 테라스',kind:'바비큐',floor:'암반 테라스',hours:'17:30–22:00 (우천 시 휴장)',seats:'36석',im:I('fire'),desc:'바위 위 화로 옆에서 즐기는 숯불 그릴 세트. 장작은 직원이 계속 채워 드립니다.'}];
+const FAC=[
+ {name:'야외 자쿠지',loc:'포레스트 데크',hours:'08:00–22:00 · 사계절 온수',im:I('jacuzzi'),pos:'bottom',desc:'눈 덮인 숲을 보며 들어가는 38도 온수 자쿠지'},
+ {name:'배럴 사우나',loc:'포레스트 데크',hours:'10:00–21:00 · 예약제',im:I('jacuzzi'),pos:'left top',desc:'장작 스토브로 데우는 핀란드식 건식 사우나'},
+ {name:'파이어 피트',loc:'암반 테라스',hours:'일몰–22:00',im:I('fire'),pos:'right',desc:'투숙객 누구나 앉아 쉴 수 있는 화로와 테이블'},
+ {name:'라이트 가든',loc:'본관 필로티',hours:'점등 17:30–24:00',im:I('lights'),desc:'겨울 시즌 한정으로 불을 밝히는 산책 동선'},
+ {name:'포레스트 트레일',loc:'리조트 외곽',hours:'일출–일몰',im:I('aerial'),desc:'객실동을 한 바퀴 도는 1.8km 숲길, 약 40분'},
+ {name:'갤러리 라운지',loc:'본관 1층',hours:'09:00–21:00',im:I('dining'),pos:'left',desc:'소장 드로잉과 판화를 걸어 둔 투숙객 라운지'}];
+const LINKS=[['offers','오퍼'],['rooms','객실'],['dining','다이닝'],['facilities','부대시설'],['about','호텔 소개']];
+
+/* ---------- 관리자가 바꾸는 데이터 (기본값) ---------- */
+const DEF={v:1,
+ cfg:{bookingUrl:'https://booking.example.com/tripica'},
+ banners:[
+  {id:'b1',title_en:'A snowy forest, lit at dusk',sub_en:'Guest houses scattered along the valley and a terrace on bare rock. After sunset the whole retreat turns to warm light.',cta_en:'See the winter package',title:'눈 내린 숲에 불이 켜지는 저녁',sub:'골짜기를 따라 흩어진 객실동과 암반 위 테라스. 해가 지면 리조트 전체가 따뜻한 빛으로 바뀝니다.',cta:'윈터 패키지 보기',link:'offers',img:'',on:true},
+  {id:'b2',title_en:'Rooms where every window is forest',sub_en:'Floor-to-ceiling glass and solid wood furniture. In December, suite guests get a late check-out.',cta_en:'Explore rooms',title:'창밖이 전부 숲인 객실',sub:'천장까지 닿는 창과 원목 가구. 12월 한정으로 스위트 투숙객에게 레이트 체크아웃을 드립니다.',cta:'객실 둘러보기',link:'rooms',img:'',on:true},
+  {id:'b3',title_en:'Winter nights on the Fire Terrace',sub_en:'Charcoal grill and mulled wine beside a fire pit on the rock. Every day from sunset to 22:00.',cta_en:'Dining guide',title:'파이어 테라스의 겨울밤',sub:'바위 위 화로 옆에서 즐기는 숯불 그릴과 뱅쇼. 매일 일몰부터 22시까지.',cta:'다이닝 안내',link:'dining',img:'',on:true}],
+ popup:{on:true,title_en:'Winter hours for the outdoor jacuzzi',body_en:'From December 15 to February 28 the outdoor jacuzzi opens 09:00–21:00.\nWater stays at 38°C as usual.',cta_en:'See all notices',title:'동계 야외 자쿠지 운영 시간 안내',body:'12월 15일부터 2월 28일까지 야외 자쿠지를 09:00–21:00로 단축 운영합니다.\n수온은 평소와 같이 38도로 유지됩니다.',cta:'공지 전체 보기',link:'about',start:'',end:'',img:''},
+ offers:[
+  {id:'o1',title_en:'Winter Fire Package',tag_en:'Room package',desc_en:'One night in a Deluxe Double with breakfast for two and a Fire Terrace grill set.',inc_en:'Deluxe Double, 1 night\nBreakfast for 2 at The Table\nFire Terrace grill set for 2\n2 glasses of mulled wine',title:'윈터 파이어 패키지',tag:'객실 패키지',desc:'디럭스 더블 1박에 조식 2인과 파이어 테라스 그릴 세트를 묶었습니다.',inc:'디럭스 더블 1박\n더 테이블 조식 2인\n파이어 테라스 그릴 세트 2인\n뱅쇼 2잔',start:'2026-12-01',end:'2027-02-28',price:298000,code:'WINTER',img:'',on:true},
+  {id:'o2',title_en:'Free breakfast on 2+ nights',tag_en:'Long stay',desc_en:'Book two nights or more in any room and breakfast is included for the whole stay.',inc_en:'All room types\nDaily breakfast for 2 at The Table\nLate check-out at 13:00',title:'2박 이상 조식 무료',tag:'연박 혜택',desc:'전 객실 2박 이상 예약 시 투숙 기간 내내 조식이 포함됩니다.',inc:'전 객실 타입 적용\n더 테이블 조식 매일 2인\n레이트 체크아웃 13시',start:'2026-12-01',end:'2027-03-31',price:205000,code:'STAY2',img:'',on:true},
+  {id:'o3',title_en:'Jacuzzi & Sauna Retreat',tag_en:'Spa',desc_en:'One night in a Junior Suite with 90 minutes of private barrel sauna and outdoor jacuzzi.',inc_en:'Junior Suite, 1 night\nPrivate barrel sauna and jacuzzi, 90 min\nLounge breakfast and happy hour',title:'자쿠지 & 사우나 리트릿',tag:'스파',desc:'주니어 스위트 1박과 배럴 사우나, 야외 자쿠지 전용 이용 90분.',inc:'주니어 스위트 1박\n배럴 사우나·자쿠지 전용 90분\n라운지 조식·해피아워',start:'2026-12-10',end:'2027-01-31',price:620000,code:'SPA',img:'',on:true},
+  {id:'o4',title_en:'Year-End Gala Dinner Package',tag_en:'Dining',desc_en:'One night in a Deluxe Double with gala dinner for two at The Table. Stays on Dec 24, 25 and 31 only.',inc_en:'Deluxe Double, 1 night\nGala dinner course for 2\n1 bottle of sparkling wine',title:'연말 갈라 디너 패키지',tag:'다이닝',desc:'디럭스 더블 1박과 더 테이블 갈라 디너 2인. 24일, 25일, 31일 투숙 한정.',inc:'디럭스 더블 1박\n갈라 디너 코스 2인\n스파클링 와인 1병',start:'2026-12-24',end:'2026-12-31',price:540000,code:'GALA',img:'',on:true}],
+ posts:[
+  {id:'n1',title_en:'Winter hours for the outdoor jacuzzi',body_en:'From December 15 to February 28 the outdoor jacuzzi opens 09:00–21:00.\nIn heavy snow the deck area may close without notice for safety.',cat:'공지',title:'동계 야외 자쿠지 운영 시간 변경 안내',body:'12월 15일부터 2월 28일까지 야외 자쿠지 운영 시간이 09:00–21:00로 변경됩니다.\n폭설 시 데크 구역은 안전을 위해 예고 없이 닫을 수 있습니다.',date:'2026-12-08',pin:true,on:true},
+  {id:'n2',title_en:'Booking system maintenance on December 23',body_en:'Online booking will be unavailable on Wed, December 23, 02:00–05:00.\nPlease book by phone (02-000-0001) during that time.',cat:'공지',title:'12월 23일 새벽 예약 시스템 점검',body:'12월 23일(수) 02:00–05:00 온라인 예약이 일시 중단됩니다.\n해당 시간에는 전화(02-000-0001)로 예약해 주세요.',date:'2026-12-05',pin:false,on:true},
+  {id:'n3',title_en:'Light Garden winter illumination begins',body_en:'From December 1 to the end of February the Light Garden is lit at 17:30 every day.\nOn weekends there is an acoustic set in the lounge at 19:00.',cat:'이벤트',title:'라이트 가든 겨울 점등 시작',body:'12월 1일부터 2월 말까지 매일 17:30에 라이트 가든에 불을 켭니다.\n주말 19시에는 라운지에서 어쿠스틱 공연이 있습니다.',date:'2026-12-01',pin:false,on:true},
+  {id:'n4',title_en:'Winter shuttle timetable',body_en:'The KTX station ↔ hotel shuttle runs six times a day from December.\nDepartures from the station every two hours from 09:00, about 25 minutes.',cat:'공지',title:'셔틀버스 겨울 시간표',body:'KTX역 ↔ 호텔 셔틀이 12월부터 하루 6회 운행합니다.\n역 출발 09:00부터 2시간 간격, 소요 약 25분.',date:'2026-11-27',pin:false,on:true},
+  {id:'n5',title_en:'Tripica Hotel named Retreat of the Year 2026',body_en:'Selected as Retreat of the Year by a Korean travel magazine. (Dummy article)',cat:'보도',title:'트리피카 호텔, 2026 올해의 리트릿 선정',body:'국내 여행 전문지가 뽑은 올해의 리트릿 부문에 선정되었습니다. (더미 기사)',date:'2026-11-12',pin:false,on:true}]};
+const KEY='tripica-hotel-demo-v1';
+let S=(()=>{try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(structuredClone(DEF),r)}catch(e){}return structuredClone(DEF)})();
+let LANG=(()=>{try{return localStorage.getItem(KEY+'-lang')||'ko'}catch(e){return 'ko'}})();
+(()=>{const fill=(x,d)=>{if(d)for(const f in d)if(f.endsWith('_en')&&x[f]===undefined&&x[f.slice(0,-3)]===d[f.slice(0,-3)])x[f]=d[f]};for(const k of ['banners','offers','posts'])for(const x of S[k])fill(x,DEF[k].find(y=>y.id==x.id));fill(S.popup,DEF.popup)})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('이 브라우저 저장 공간이 부족합니다. 이미지를 줄여 주세요. 화면에는 반영되었습니다.');return false}}
+
+/* ---------- 공통 조각 ---------- */
+const vis=(o,cls,label)=>{const u=o.img||o.im||IMG[o.id];return u?`<div class="ph ${cls}"><img src="${u}" alt="${esc(label)}"${o.pos?` style="object-position:${o.pos}"`:''}></div>`:`<div class="ph ${cls} ${o.p||pat(o.id||label)}" role="img" aria-label="${esc(label)} 이미지 자리"><span>IMAGE · ${esc(label)}</span></div>`};
+const live=k=>S[k].filter(x=>x.on);
+const period=o=>(o.start||o.end)?`${(o.start||'').replaceAll('-','.')} – ${(o.end||'').replaceAll('-','.')}`:'상시';
+const offerCard=o=>`<article class="card">${vis(o,'r32',o.title)}<div class="cb"><span class="chip">${esc(P(o,'tag'))}</span><h3>${esc(P(o,'title'))}</h3><p>${esc(P(o,'desc'))}</p>
+ <div class="meta"><span class="num">${period(o)}</span><span class="price num">${won(o.price)}~</span></div><button class="btn o" data-a="offer" data-id="${o.id}">자세히 보기</button></div></article>`;
+const spec=r=>`<table class="spec"><tr><th>면적</th><td class="num">${r.size}㎡</td></tr><tr><th>기준 인원</th><td>${r.cap}</td></tr><tr><th>침대</th><td>${r.bed}</td></tr><tr><th>전망</th><td>${r.view}</td></tr></table>`;
+const sh=(en,ko,href,more)=>`<div class="sh"><div>${LANG=='ko'?`<span class="kc">${ko}</span>`:''}<h2>${en}</h2></div>${href?`<a href="#${href}">${more} →</a>`:''}</div>`;
+const pageHead=(en,ko,d)=>`<div class="ph1"><div class="wrap">${LANG=='ko'?`<span class="kc">${ko}</span>`:''}<h1>${en}</h1><p>${d}</p></div></div>`;
+/* 위치: Google 지도. 실제 도메인에서는 지도를 임베드하고, 임베드가 막힌 환경(이 미리보기)에서는 링크 카드로 대신한다. */
+const GQ=encodeURIComponent('서울특별시 강서구 마곡중앙로 161-8'),GMAP={open:'https://www.google.com/maps/search/?api=1&query='+GQ,dir:'https://www.google.com/maps/dir/?api=1&destination='+GQ,embed:'https://www.google.com/maps?q='+GQ+'&z=16&output=embed&hl='};
+let mapBlocked=window.self!==window.top;
+document.addEventListener('securitypolicyviolation',e=>{if(/frame/.test(e.effectiveDirective||e.violatedDirective||'')){mapBlocked=true;$$('#gmap iframe').forEach(f=>f.remove())}});
+function initMap(){const box=$('#gmap');if(!box||mapBlocked)return;const f=document.createElement('iframe');f.hidden=true;f.loading='lazy';f.title='Google Maps';f.referrerPolicy='no-referrer-when-downgrade';f.src=GMAP.embed+LANG;
+ f.onload=()=>setTimeout(()=>{if(!mapBlocked)f.hidden=false},400);box.append(f)}
+const locBlock=()=>`<div class="loc"><div class="gmap" id="gmap"><div class="gfb"><span class="pin"></span><b>서울 강서구 마곡중앙로 161-8</b><span>7층 제오씨 711호</span><a class="btn s" href="${GMAP.open}" target="_blank" rel="noopener">Google 지도에서 열기 ↗</a>
+ <small>이 미리보기 화면에서는 외부 지도를 불러올 수 없어 링크로 대신합니다. 실제 사이트에서는 이 자리에 Google 지도가 표시됩니다.</small></div></div><div><h3 style="font-size:24px">서울특별시 강서구<br>마곡중앙로 161-8</h3>
+ <table class="spec"><tr><th>상세 주소</th><td>7층 제오씨 711호</td></tr><tr><th>공항</th><td>김포국제공항 인근 (서울 강서구 마곡지구)</td></tr><tr><th>주차</th><td>지상 60대, 전기차 충전 6면</td></tr><tr><th>전화</th><td class="num">02-000-0000</td></tr></table>
+ <a class="btn o s" href="${GMAP.dir}" target="_blank" rel="noopener">길찾기 ↗</a><span class="tag">위치는 예시로 등록한 주소입니다</span></div></div>`;
+
+/* ---------- 화면 ---------- */
+let roomSel='DXD',roomFilter='전체',postCat='전체',postQ='';
+const V={
+home(){const bs=live('banners'),n=live('posts').sort((a,b)=>(b.pin-a.pin)||b.date.localeCompare(a.date))[0];
+ return `<section class="hero" aria-roledescription="carousel" aria-label="메인 배너">
+ <div class="slides" id="slides" tabindex="0">${bs.map((b,i)=>`<article class="slide" aria-label="${i+1} / ${bs.length}">${vis(b,'',`메인 배너 ${i+1}`)}
+  <div class="cap"><span class="en">Tripica Forest Retreat</span><h2>${esc(P(b,'title'))}</h2><p>${esc(P(b,'sub'))}</p>${P(b,'cta')?`<a class="btn" href="#${esc(b.link)}">${esc(P(b,'cta'))}</a>`:''}</div></article>`).join('')||`<article class="slide"><div class="cap"><h2>노출 중인 배너가 없습니다</h2><p>관리자 페이지에서 메인 배너를 켜 주세요.</p></div></article>`}</div>
+ ${bs.length>1?`<div class="hctl"><button data-a="sl" data-d="-1" aria-label="이전 배너">←</button><button data-a="slp" id="slp" aria-label="자동 넘김 정지">Ⅱ</button><output id="slc" class="num">01 / ${pad(bs.length)}</output><button data-a="sl" data-d="1" aria-label="다음 배너">→</button></div>`:''}</section>
+ <div class="wrap"><form class="bk" id="bk" novalidate>
+  <label>체크인<input type="date" id="bk-in" min="${TODAY}" value="${addDays(TODAY,7)}"></label><label>체크아웃<input type="date" id="bk-out" value="${addDays(TODAY,8)}"></label>
+  <label>성인<select id="bk-ad">${[1,2,3,4].map(n=>`<option${n==2?' selected':''}>${n}</option>`).join('')}</select></label><label>어린이<select id="bk-ch">${[0,1,2,3].map(n=>`<option>${n}</option>`).join('')}</select></label>
+  <label class="wide">프로모션 코드<input id="bk-promo" placeholder="선택 입력" autocomplete="off"></label><button class="btn">객실 검색</button></form>
+  <p class="bkmsg" id="bkmsg" role="status"></p>
+  ${n?`<a class="ntc" href="#about"><b>${esc(n.cat)}</b><span>${esc(P(n,'title'))}</span><time class="num">${n.date.replaceAll('-','.')}</time></a>`:''}</div>
+ <section class="sec"><div class="wrap">${sh('Special Offer','스페셜 오퍼','offers','전체 오퍼')}<div class="g3">${live('offers').slice(0,3).map(offerCard).join('')||'<p class="empty">진행 중인 오퍼가 없습니다.</p>'}</div></div></section>
+ <section class="sec"><div class="wrap">${sh('Rooms & Suites','객실','rooms','전체 객실')}<div class="rm"><div class="rml" role="tablist" aria-label="객실 타입">${ROOMS.map(r=>`<button role="tab" aria-selected="${r.id==roomSel}" data-a="room" data-id="${r.id}">${r.name}<small class="num">${r.size}㎡</small></button>`).join('')}</div><div class="rmd" id="rmd">${roomDetail()}</div></div></div></section>
+ <section class="sec"><div class="wrap">${sh('Dining','다이닝','dining','다이닝 전체')}<div class="g2">${DINING.map(d=>`<article class="card">${vis(d,'r169',d.name)}<div class="cb"><span class="chip">${d.kind}</span><h3>${d.name}</h3><p>${d.desc}</p><div class="meta"><span>${d.floor}</span><span class="num">${d.hours.split(' · ')[0]}</span></div></div></article>`).join('')}</div></div></section>
+ <section class="sec"><div class="wrap">${sh('Facilities','부대시설','facilities','시설 안내')}${facGrid(true)}</div></section>
+ <section class="sec" id="loc"><div class="wrap">${sh('Location','위치')}${locBlock()}</div></section>`},
+offers(){return pageHead('Special Offer','스페셜 오퍼','시즌 한정 패키지와 연박 혜택을 확인하세요. 오퍼를 선택하면 프로모션 코드가 적용된 상태로 예약 사이트로 이동합니다.')+`<section class="sec"><div class="wrap"><div class="g3">${live('offers').map(offerCard).join('')||'<p class="empty">진행 중인 오퍼가 없습니다.</p>'}</div></div></section>`},
+rooms(){const ts=['전체',...new Set(ROOMS.map(r=>r.type))],list=ROOMS.filter(r=>roomFilter=='전체'||r.type==roomFilter);
+ return pageHead('Rooms & Suites','객실','디럭스부터 독채 트리피카 스위트까지 6개 타입, 총 42실. 요금은 비수기 주중 1박 기준 최저가입니다.')+`<section class="sec"><div class="wrap"><div class="chips" role="group" aria-label="객실 등급">${ts.map(t=>`<button aria-pressed="${t==roomFilter}" data-a="rf" data-id="${t}">${t}</button>`).join('')}</div>
+ ${list.map(r=>`<article class="row">${vis(r,'',r.name)}<div><span class="chip">${r.type}</span><h3>${r.name}</h3><p>${r.desc}</p>${spec(r)}<div class="meta" style="width:100%;border:0;padding:0"><span class="price num">${won(r.price)}~ <small style="font:400 13px var(--body)">/ 1박</small></span><button class="btn" data-a="book" data-room="${r.id}">이 객실 예약</button></div></div></article>`).join('')}</div></section>`},
+dining(){return pageHead('Dining','다이닝','올데이 다이닝부터 암반 위 파이어 테라스까지, 리조트 안 네 곳의 레스토랑과 바.')+`<section class="sec"><div class="wrap">${DINING.map(d=>`<article class="row">${vis(d,'',d.name)}<div><span class="chip">${d.kind}</span><h3>${d.name}</h3><p>${d.desc}</p><table class="spec"><tr><th>위치</th><td>${d.floor}</td></tr><tr><th>운영 시간</th><td class="num">${d.hours}</td></tr><tr><th>좌석</th><td>${d.seats}</td></tr><tr><th>예약 문의</th><td class="num">02-000-0002</td></tr></table></div></article>`).join('')}</div></section>`},
+facilities(){return pageHead('Facilities','부대시설','자쿠지와 파이어 피트, 숲길은 투숙객 누구나 추가 요금 없이 이용할 수 있습니다. 배럴 사우나만 예약제입니다.')+`<section class="sec"><div class="wrap">${facGrid(true)}</div></section>`},
+about(){const cats=['전체',...new Set(live('posts').map(p=>p.cat))];
+ return pageHead('About','호텔 소개','소나무 숲 골짜기에 객실동이 흩어져 있는 42실 규모의 포레스트 리트릿.')+`<div class="wrap" style="padding-top:clamp(24px,4vw,48px)">${vis({im:I('aerial')},'r219','리조트 야경 전경')}</div><section class="sec"><div class="wrap about"><div><h2 style="font-size:clamp(24px,3vw,34px);margin-bottom:18px">숲의 지형을 그대로 따라 지은 호텔</h2>
+ <p>트리피카 호텔은 2019년 제주의 소나무 숲 골짜기에 문을 열었습니다. 암반을 깎지 않고 그 위에 본관을 올렸고, 객실동은 나무 사이 빈터를 찾아 하나씩 놓았습니다.</p>
+ <p>벽돌과 노출 콘크리트, 원목으로 마감한 공간에 드로잉과 판화를 걸었습니다. 낮에는 숲길을 걷고, 해가 지면 화로 옆에 앉아 불을 보는 느린 하루를 준비합니다.</p></div>
+ <table class="spec"><tr><th>개관</th><td class="num">2019년 4월</td></tr><tr><th>규모</th><td class="num">본관 1동, 객실동 9동</td></tr><tr><th>객실</th><td class="num">42실 (스위트 6실)</td></tr><tr><th>체크인</th><td class="num">15:00</td></tr><tr><th>체크아웃</th><td class="num">11:00</td></tr><tr><th>등급</th><td>5성 (더미)</td></tr></table></div></section>
+ <section class="sec"><div class="wrap">${sh('Notice','공지사항')}<div class="bt"><div class="chips" style="margin:0" role="group" aria-label="분류">${cats.map(c=>`<button aria-pressed="${c==postCat}" data-a="pc" data-id="${esc(c)}">${esc(c)}</button>`).join('')}</div><input class="inp" id="post-q" type="search" placeholder="제목 검색" value="${esc(postQ)}" aria-label="공지 제목 검색" style="flex:1;max-width:280px"></div><div class="board" id="board">${board()}</div></div></section>
+ <section class="sec"><div class="wrap">${sh('Location','오시는 길')}${locBlock()}</div></section>`},
+admin(){return admin()}};
+function roomDetail(){const r=ROOMS.find(x=>x.id==roomSel);return `${vis(r,'',r.name)}<div class="rmi"><span class="chip">${r.type}</span><h3>${r.name}</h3><p>${r.desc}</p>${spec(r)}<div class="meta" style="width:100%;border:0;padding:0"><span class="price num">${won(r.price)}~</span><button class="btn" data-a="book" data-room="${r.id}">예약하기</button></div></div>`}
+function facGrid(full){return `<div class="fac">${FAC.map(f=>`<div>${full?vis(f,'',f.name):''}<span class="en">${f.loc}</span><h3>${f.name}</h3><p>${f.desc}</p><p class="num" style="color:var(--ink);font-weight:600">${f.hours}</p></div>`).join('')}</div>`}
+function board(){const l=live('posts').filter(p=>(postCat=='전체'||p.cat==postCat)&&p.title.toLowerCase().includes(postQ.toLowerCase())).sort((a,b)=>(b.pin-a.pin)||b.date.localeCompare(a.date));
+ return l.map(p=>`<details><summary><span class="chip">${p.pin?'고정 · ':''}${esc(p.cat)}</span><b>${esc(P(p,'title'))}</b><time class="num">${p.date.replaceAll('-','.')}</time></summary><div class="bd">${esc(P(p,'body'))}</div></details>`).join('')||'<p class="empty">조건에 맞는 게시물이 없습니다.</p>'}
+
+/* ---------- 라우팅 ---------- */
+function route(){let h=location.hash.slice(1)||'home',to;if(h=='location'){h='home';to='loc'}if(!V[h])h='home';
+ document.body.dataset.r=h;$('#view').innerHTML=V[h]();$$('#nav a').forEach(a=>a.getAttribute('href')=='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==LANG));document.documentElement.lang=LANG;$('#nav').classList.remove('open');$('#burger').setAttribute('aria-expanded','false');
+ if(h=='home')initSlider();else clearInterval(slT);initMap();
+ if(to)$('#'+to).scrollIntoView();else window.scrollTo({top:0,behavior:'instant'});
+ const vw=$('#view');vw.classList.remove('vin');void vw.offsetWidth;vw.classList.add('vin');reveal();
+ if(h=='home'&&!popShown){popShown=true;maybePopup()}}
+addEventListener('hashchange',route);
+$('#burger').onclick=e=>{const o=$('#nav').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)};
+
+/* ---------- 롤링 배너 ---------- */
+let slT,slPlay=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+function slIdx(){const s=$('#slides');return s?Math.round(s.scrollLeft/s.clientWidth):0}
+function slGo(d){const s=$('#slides');if(!s)return;const n=s.children.length;s.scrollTo({left:((slIdx()+d+n)%n)*s.clientWidth,behavior:'smooth'})}
+function slTimer(){clearInterval(slT);const b=$('#slp');if(b){b.textContent=slPlay?'Ⅱ':'▶';b.setAttribute('aria-label',slPlay?'자동 넘김 정지':'자동 넘김 재생')}if(slPlay)slT=setInterval(()=>{if(!$('#dlg').open&&!$('#slides')?.matches(':hover,:focus-within'))slGo(1)},5000)}
+function initSlider(){const s=$('#slides');if(!s)return;const mark=()=>[...s.children].forEach((c,i)=>c.classList.toggle('on',i==slIdx()));requestAnimationFrame(()=>requestAnimationFrame(mark));if(s.children.length<2)return;s.onscroll=()=>{mark();const c=$('#slc');if(c)c.textContent=pad(slIdx()+1)+' / '+pad(s.children.length)};
+ s.onkeydown=e=>{if(e.key=='ArrowRight'){e.preventDefault();slGo(1)}if(e.key=='ArrowLeft'){e.preventDefault();slGo(-1)}};slTimer()}
+
+/* ---------- 스크롤 등장 ---------- */
+// 처음 화면에 보이는 요소는 건드리지 않고, 아래쪽에 있는 블록만 숨겼다가 들어올 때 보여 준다.
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let io;
+function reveal(){if(io)io.disconnect();if(RM||!('IntersectionObserver' in window)||document.body.dataset.r=='admin')return;
+ const done=el=>{el.classList.remove('rv','in');el.style.transitionDelay=''};
+ io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;io.unobserve(el);el.classList.add('in');
+  el.addEventListener('transitionend',function f(ev){if(ev.target===el&&ev.propertyName=='opacity'){el.removeEventListener('transitionend',f);done(el)}});setTimeout(()=>done(el),1400)}),{rootMargin:'0px 0px -6% 0px'});
+ const vh=innerHeight;$$('#view .sh,#view .card,#view .rm,#view .fac>div,#view .loc,#view .row,#view .board,#view .about>*').forEach(el=>{
+  if(el.getBoundingClientRect().top<vh*.94)return;el.classList.add('rv');
+  if(el.matches('.card,.fac>div'))el.style.transitionDelay=([...el.parentNode.children].indexOf(el)%3)*90+'ms';io.observe(el)})}
+addEventListener('scroll',()=>$('.hd').classList.toggle('sc',scrollY>8),{passive:true});
+
+/* ---------- 다이얼로그 · 토스트 ---------- */
+const dlg=$('#dlg');
+function openDlg(title,body,foot){dlg.innerHTML=`<div class="dh"><h3 id="dlgt">${title}</h3><button class="dx" data-a="close" aria-label="닫기">✕</button></div>${body}${foot?`<div class="df">${foot}</div>`:''}`;if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute('open','')}
+function closeDlg(){dlg.open&&dlg.close?dlg.close():dlg.removeAttribute('open')}
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+let tT;function toast(m){$('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.append(t);clearTimeout(tT);tT=setTimeout(()=>t.remove(),3200)}
+
+/* ---------- 예약: 별도 부킹 엔진으로 값 전달 ---------- */
+function book(room,promo){const i=$('#bk-in')?.value||addDays(TODAY,7),o=$('#bk-out')?.value||addDays(i,1),ad=$('#bk-ad')?.value||2,ch=$('#bk-ch')?.value||0;promo=promo||$('#bk-promo')?.value.trim()||'';
+ const nights=Math.round((new Date(o)-new Date(i))/864e5),r=ROOMS.find(x=>x.id==room);
+ const q=new URLSearchParams({checkin:i,checkout:o,adults:ad,children:ch});if(promo)q.set('promo',promo);if(room)q.set('room',room);const url=S.cfg.bookingUrl+'?'+q;
+ openDlg('예약 사이트로 이동',`<div class="dc"><table class="spec"><tr><th>투숙 기간</th><td class="num">${i} → ${o} (${nights}${LANG=='en'?(nights>1?' nights':' night'):'박'})</td></tr><tr><th>인원</th><td class="num">${LANG=='en'?`${ad} adults, ${ch} children`:`성인 ${ad}, 어린이 ${ch}`}</td></tr>${r?`<tr><th>객실</th><td>${r.name}</td></tr>`:''}${promo?`<tr><th>프로모션</th><td>${esc(promo)}</td></tr>`:''}</table>
+ <p style="font-size:14px">부킹 엔진은 별도 사이트입니다. 홈페이지는 아래 주소처럼 검색 조건만 넘기고, 재고 조회와 결제는 부킹 엔진에서 처리합니다.</p><div class="url">${esc(url)}</div><span class="tag" style="align-self:flex-start">데모 주소라 실제 페이지는 열리지 않습니다</span></div>`,
+ `<button class="btn o" data-a="close">닫기</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">부킹 엔진 열기 ↗</a>`)}
+document.addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id=='bk'){const i=$('#bk-in').value,o=$('#bk-out').value,m=$('#bkmsg');if(!i||!o){m.textContent='체크인과 체크아웃 날짜를 모두 선택해 주세요.';return}if(o<=i){m.textContent='체크아웃은 체크인 다음 날 이후여야 합니다.';return}m.textContent='';book()}
+ if(e.target.id=='af')saveForm();if(e.target.id=='pf')savePopup();if(e.target.id=='cf'){S.cfg.bookingUrl=$('#c-url').value.trim()||DEF.cfg.bookingUrl;save();toast('부킹 엔진 주소를 저장했습니다.')}});
+document.addEventListener('change',e=>{if(e.target.id=='bk-in'){const o=$('#bk-out');o.min=addDays(e.target.value,1);if(o.value<=e.target.value)o.value=o.min}
+ if(e.target.type=='file'&&e.target.files[0])readImg(e.target.files[0],d=>{tmpImg=d;$('#imgpv').innerHTML=imgPv()})});
+document.addEventListener('input',e=>{if(e.target.id=='post-q'){postQ=e.target.value;$('#board').innerHTML=board()}});
+
+/* ---------- 팝업 배너 ---------- */
+let popShown=false;
+function popupHTML(){const p=S.popup;return `<div class="dc">${p.img?vis(p,'r169','팝업'):''}<p style="white-space:pre-line">${esc(P(p,'body'))}</p></div>`}
+function maybePopup(force){const p=S.popup;if(!force){if(!p.on||(p.start&&TODAY<p.start)||(p.end&&TODAY>p.end))return;try{if(localStorage.getItem(KEY+'-pop')==TODAY)return}catch(e){}}
+ openDlg(esc(P(p,'title')),popupHTML(),`<button class="btn o" data-a="pophide">오늘 하루 보지 않기</button>${P(p,'cta')?`<a class="btn" href="#${esc(p.link)}" data-a="close">${esc(P(p,'cta'))}</a>`:''}`)}
+
+/* ---------- 관리자 ---------- */
+let AT='dash',edit=null,tmpImg='';
+const SCH={
+ banners:{name:'메인 배너',one:'배너',d:'메인 상단 롤링 배너입니다. 위에서부터 순서대로 노출되고, 노출을 끈 배너는 사이트에 나오지 않습니다.',t:'title',m:b=>`${b.cta||'버튼 없음'} → ${LINKS.find(l=>l[0]==b.link)?.[1]||b.link}`,img:1,order:1,
+  f:[['title','제목','text',1],['title_en','제목 (영문)','text'],['sub','설명 문구','textarea'],['sub_en','설명 문구 (영문)','textarea'],['cta','버튼 문구','text'],['cta_en','버튼 문구 (영문)','text'],['link','버튼 연결 메뉴','select',0,LINKS],['img','배너 이미지','image'],['on','사이트에 노출','check']]},
+ offers:{name:'스페셜 오퍼',one:'오퍼',d:'메인의 SPECIAL OFFER 영역(상위 3개)과 오퍼 메뉴에 노출됩니다.',t:'title',m:o=>`${o.tag} · ${period(o)} · ${won(o.price)}~`,img:1,order:1,
+  f:[['title','오퍼명','text',1],['title_en','오퍼명 (영문)','text'],['tag','분류','text'],['tag_en','분류 (영문)','text'],['desc','요약 설명','textarea'],['desc_en','요약 설명 (영문)','textarea'],['inc','포함 내역 (한 줄에 하나)','textarea'],['inc_en','포함 내역 (영문)','textarea'],['start','시작일','date'],['end','종료일','date'],['price','최저가 (원)','number'],['code','프로모션 코드','text'],['img','대표 이미지','image'],['on','사이트에 노출','check']]},
+ posts:{name:'게시판',one:'게시물',d:'호텔 소개 메뉴의 공지사항에 노출됩니다. 고정한 글이 맨 위에 오고, 가장 최근 글이 메인 예약 바 아래에 한 줄로 나옵니다.',t:'title',m:p=>`${p.cat} · ${p.date}${p.pin?' · 상단 고정':''}`,
+  f:[['cat','분류','select',0,[['공지','공지'],['이벤트','이벤트'],['보도','보도']]],['title','제목','text',1],['title_en','제목 (영문)','text'],['body','내용','textarea',1],['body_en','내용 (영문)','textarea'],['date','게시일','date',1],['pin','상단 고정','check'],['on','사이트에 노출','check']]}};
+const TABS=[['dash','대시보드'],['banners','메인 배너'],['popup','팝업 배너'],['posts','게시판'],['offers','스페셜 오퍼'],['cfg','설정']];
+function admin(){return `<div class="adm"><aside class="as"><span class="logo">TRIPICA<small>ADMIN</small></span>${TABS.map(t=>`<button data-a="at" data-id="${t[0]}"${t[0]==AT?' aria-current="page"':''}>${t[1]}</button>`).join('')}<a class="sp" href="#home">← 사이트 보기</a></aside><section class="am">${admBody()}</section></div>`}
+function admBody(){
+ if(AT=='dash'){const p=S.popup;return `<div class="ah"><h1>대시보드</h1><a class="btn o s" href="#home">사이트 보기</a></div><p class="ad">현재 사이트에 노출 중인 콘텐츠 수입니다. 타일을 누르면 해당 관리 화면으로 이동합니다.</p>
+  <div class="tiles">${['banners','offers','posts'].map(k=>`<button class="tile" data-a="at" data-id="${k}"><span>${SCH[k].name}</span><b class="num">${live(k).length}</b><small>전체 ${S[k].length}개 중 노출</small></button>`).join('')}<button class="tile" data-a="at" data-id="popup"><span>팝업 배너</span><b>${p.on?'ON':'OFF'}</b><small>${period(p)}</small></button></div>
+  <div class="panel"><h2>최근 게시물</h2><ul class="al" style="border:0">${[...S.posts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map(x=>`<li class="${x.on?'':'off'}" style="padding-left:0;padding-right:0"><div class="amn"><b>${esc(x.title)}</b><span>${SCH.posts.m(x)}</span></div></li>`).join('')}</ul></div>
+  <p class="note"><b>데모 안내</b> · 로그인 없이 열리는 화면입니다. 여기서 바꾼 내용은 지금 이 브라우저에만 저장되어 다른 사람에게는 보이지 않습니다. 실제 운영 시에는 관리자 로그인, 서버 DB, 이미지 저장소가 붙습니다.</p>`}
+ if(AT=='popup'){const p=S.popup;tmpImg=p.img||'';return `<div class="ah"><h1>팝업 배너</h1><button class="btn o s" data-a="poppv">저장된 팝업 미리보기</button></div><p class="ad">메인 페이지에 처음 들어올 때 한 번 뜨는 팝업입니다. 기간을 비우면 상시 노출됩니다.</p>
+  <form class="panel fm" id="pf" novalidate><label class="ck"><input type="checkbox" id="p-on"${p.on?' checked':''}>팝업 사용</label>
+  <label>제목<input id="p-title" value="${esc(p.title)}"></label><label>제목 (영문)<input id="p-title_en" value="${esc(p.title_en)}"></label><label>내용<textarea id="p-body">${esc(p.body)}</textarea></label><label>내용 (영문)<textarea id="p-body_en">${esc(p.body_en)}</textarea></label>
+  <div class="f2"><label>노출 시작일<input type="date" id="p-start" value="${p.start}"></label><label>노출 종료일<input type="date" id="p-end" value="${p.end}"></label></div>
+  <div class="f2"><label>버튼 문구<input id="p-cta" value="${esc(p.cta)}"></label><label>버튼 문구 (영문)<input id="p-cta_en" value="${esc(p.cta_en)}"></label><label>버튼 연결 메뉴<select id="p-link">${LINKS.map(l=>`<option value="${l[0]}"${l[0]==p.link?' selected':''}>${l[1]}</option>`).join('')}</select></label></div>
+  ${imgField()}<p class="err" id="p-err" hidden></p><div><button class="btn">저장</button></div></form>`}
+ if(AT=='cfg')return `<div class="ah"><h1>설정</h1></div><p class="ad">부킹 엔진 연동 주소와 데모 데이터 초기화.</p>
+  <form class="panel fm" id="cf"><h2>부킹 엔진 연동</h2><label>부킹 엔진 기본 주소<input id="c-url" type="url" value="${esc(S.cfg.bookingUrl)}"></label><p style="font-size:13px">예약 버튼을 누르면 이 주소 뒤에 체크인, 체크아웃, 인원, 프로모션 코드, 객실 코드를 붙여 새 창으로 엽니다.</p><div><button class="btn">저장</button></div></form>
+  <div class="panel"><h2>데모 데이터 초기화</h2><p style="font-size:14px;margin-bottom:14px">추가하거나 수정한 배너, 팝업, 게시물, 오퍼를 모두 지우고 처음 상태로 되돌립니다.</p><button class="btn o" data-a="reset">처음 상태로 되돌리기</button></div>`;
+ const sc=SCH[AT],L=S[AT];
+ return `<div class="ah"><h1>${sc.name}</h1><button class="btn s" data-a="new">＋ ${sc.one} 추가</button></div><p class="ad">${sc.d}</p>
+ <ul class="al">${L.map((x,i)=>`<li class="${x.on?'':'off'}">${sc.img?vis(x,'',x[sc.t]):''}<div class="amn"><b>${esc(x[sc.t])}</b><span class="num">${esc(sc.m(x))}</span></div>
+  <div class="aa"><button class="sw" aria-pressed="${!!x.on}" data-a="tog" data-id="${x.id}" aria-label="${esc(x[sc.t])} 노출">${x.on?'노출 중':'숨김'}</button>
+  ${sc.order?`<button class="ib" data-a="mv" data-id="${x.id}" data-d="-1"${i?'':' disabled'} aria-label="위로">↑</button><button class="ib" data-a="mv" data-id="${x.id}" data-d="1"${i<L.length-1?'':' disabled'} aria-label="아래로">↓</button>`:''}
+  <button class="ib" data-a="edit" data-id="${x.id}">수정</button><button class="ib" data-a="del" data-id="${x.id}">삭제</button></div></li>`).join('')||`<li><div class="amn"><b>등록된 ${sc.one}이(가) 없습니다</b><span>오른쪽 위 추가 버튼으로 첫 항목을 만들어 보세요.</span></div></li>`}</ul>`}
+const imgPv=()=>tmpImg?`<div class="ph" style="height:140px"><img src="${tmpImg}" alt="업로드한 이미지 미리보기"></div><button type="button" class="ib" data-a="imgx" style="justify-self:start">이미지 제거</button>`:'<span style="font-weight:400">이미지를 올리지 않으면 기본 사진이나 패턴 자리표시가 나옵니다.</span>';
+const imgField=()=>`<label>이미지 (JPG, PNG)<input type="file" id="f-img" accept="image/jpeg,image/png,image/webp"></label><div id="imgpv" style="display:grid;gap:8px;font-size:13px">${imgPv()}</div>`;
+function readImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.72))};im.onerror=()=>toast('이미지를 읽지 못했습니다. JPG나 PNG 파일을 선택해 주세요.');im.src=r.result};r.readAsDataURL(file)}
+function openForm(id){const sc=SCH[AT],x=id?S[AT].find(o=>o.id==id):{on:true,link:'offers',cat:'공지',date:TODAY};edit=id||null;tmpImg=x.img||'';
+ openDlg(`${sc.one} ${id?'수정':'추가'}`,`<form class="dc fm" id="af" novalidate>${sc.f.map(([k,l,t,rq,op])=>
+  t=='check'?`<label class="ck"><input type="checkbox" id="f-${k}"${x[k]?' checked':''}>${l}</label>`:
+  t=='image'?imgField():
+  t=='textarea'?`<label>${l}${rq?' (필수)':''}<textarea id="f-${k}">${esc(x[k])}</textarea></label>`:
+  t=='select'?`<label>${l}<select id="f-${k}">${op.map(o=>`<option value="${o[0]}"${o[0]==x[k]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:
+  `<label>${l}${rq?' (필수)':''}<input type="${t}" id="f-${k}" value="${esc(x[k])}"${t=='number'?' min="0" step="1000"':''}></label>`).join('')}<p style="font-size:13px;font-weight:400">영문 칸을 비우면 영어 화면에도 한글 문구가 그대로 나옵니다.</p><p class="err" id="f-err" hidden></p></form>`,
+  `<button class="btn o" data-a="close">취소</button><button class="btn" form="af">저장</button>`)}
+function saveForm(){const sc=SCH[AT],o=edit?S[AT].find(x=>x.id==edit):{id:uid()},err=$('#f-err');
+ for(const [k,l,t,rq] of sc.f){if(t=='image'){o.img=tmpImg;continue}const el=$('#f-'+k),v=t=='check'?el.checked:t=='number'?Number(el.value)||0:el.value.trim();
+  if(rq&&!v){err.hidden=false;err.textContent=`${l} 항목을 입력해 주세요.`;el.focus();return}o[k]=v}
+ if(o.start&&o.end&&o.end<o.start){err.hidden=false;err.textContent='종료일이 시작일보다 빠릅니다.';return}
+ if(!edit)AT=='posts'?S[AT].unshift(o):S[AT].push(o);const ok=save();closeDlg();rerender();if(ok)toast(`${sc.one}을(를) 저장했습니다.`)}
+function savePopup(){const p=S.popup,e=$('#p-err');if(!$('#p-title').value.trim()){e.hidden=false;e.textContent='제목을 입력해 주세요.';return}
+ if($('#p-start').value&&$('#p-end').value&&$('#p-end').value<$('#p-start').value){e.hidden=false;e.textContent='종료일이 시작일보다 빠릅니다.';return}e.hidden=true;
+ Object.assign(p,{on:$('#p-on').checked,title:$('#p-title').value.trim(),body:$('#p-body').value.trim(),start:$('#p-start').value,end:$('#p-end').value,cta:$('#p-cta').value.trim(),title_en:$('#p-title_en').value.trim(),body_en:$('#p-body_en').value.trim(),cta_en:$('#p-cta_en').value.trim(),link:$('#p-link').value,img:tmpImg});
+ try{localStorage.removeItem(KEY+'-pop')}catch(e){}if(save())toast('팝업 배너를 저장했습니다.')}
+function rerender(){$('#view').innerHTML=V[document.body.dataset.r]();initMap();reveal()}
+
+/* ---------- 클릭 처리 ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,L=S[AT];
+ const acts={
+  close:closeDlg,
+  lang(){LANG=id;try{localStorage.setItem(KEY+'-lang',LANG)}catch(e){}route()},
+  book(){if(b.tagName=='A')e.preventDefault();book(b.dataset.room,b.dataset.promo)},
+  sl(){slGo(+b.dataset.d)},slp(){slPlay=!slPlay;slTimer()},
+  room(){roomSel=id;$$('.rml button').forEach(x=>x.setAttribute('aria-selected',x.dataset.id==id));$('#rmd').innerHTML=roomDetail()},
+  rf(){roomFilter=id;rerender()},pc(){postCat=id;rerender()},
+  offer(){const o=S.offers.find(x=>x.id==id);openDlg(esc(P(o,'title')),`<div class="dc">${vis(o,'r169',o.title)}<p>${esc(P(o,'desc'))}</p><table class="spec"><tr><th>기간</th><td class="num">${period(o)}</td></tr><tr><th>요금</th><td class="num">${won(o.price)}~ ${LANG=='en'?'(per night, tax included)':'(1박, 세금 포함)'}</td></tr><tr><th>포함 내역</th><td>${esc(P(o,'inc')).split('\n').join('<br>')}</td></tr>${o.code?`<tr><th>코드</th><td>${esc(o.code)}</td></tr>`:''}</table></div>`,`<button class="btn o" data-a="close">닫기</button><button class="btn" data-a="book" data-promo="${esc(o.code)}">이 오퍼로 예약</button>`)},
+  pophide(){try{localStorage.setItem(KEY+'-pop',TODAY)}catch(e){}closeDlg()},poppv(){maybePopup(true)},
+  at(){AT=id;rerender();window.scrollTo(0,0)},new(){openForm()},edit(){openForm(id)},
+  tog(){const x=L.find(o=>o.id==id);x.on=!x.on;save();rerender()},
+  mv(){const i=L.findIndex(o=>o.id==id),j=i+ +b.dataset.d;[L[i],L[j]]=[L[j],L[i]];save();rerender();$(`[data-a=mv][data-id="${id}"][data-d="${b.dataset.d}"]:not(:disabled)`)?.focus()},
+  del(){const x=L.find(o=>o.id==id);openDlg('삭제 확인',`<div class="dc"><p><b>${esc(x.title)}</b><br>이 항목을 삭제합니다. 삭제하면 되돌릴 수 없습니다.</p></div>`,`<button class="btn o" data-a="close">취소</button><button class="btn" data-a="delok" data-id="${id}">삭제</button>`)},
+  delok(){S[AT]=L.filter(o=>o.id!=id);save();closeDlg();rerender();toast('삭제했습니다.')},
+  imgx(){tmpImg='';$('#imgpv').innerHTML=imgPv();const f=$('#f-img');if(f)f.value=''},
+  reset(){openDlg('초기화 확인','<div class="dc"><p>관리자에서 바꾼 모든 내용을 지우고 처음 더미 데이터로 되돌립니다.</p></div>','<button class="btn o" data-a="close">취소</button><button class="btn" data-a="resetok">되돌리기</button>')},
+  resetok(){S=structuredClone(DEF);try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-pop')}catch(e){}closeDlg();rerender();toast('처음 상태로 되돌렸습니다.')}};
+ acts[a]&&acts[a]()});
+const DICT=[["더미 데이터", "Dummy data"], ["구현 범위 테스트용 가상 호텔입니다", "A fictional hotel built to test what can be implemented"], ["관리자 페이지 →", "Admin →"], ["오퍼", "Offers"], ["객실", "Rooms"], ["다이닝", "Dining"], ["부대시설", "Facilities"], ["호텔 소개", "About"], ["예약하기", "Book now"], ["트리피카 호텔 홈", "Tripica Hotel home"], ["메뉴 열기", "Open menu"], ["메인 배너", "Main banner"], ["이전 배너", "Previous banner"], ["다음 배너", "Next banner"], ["자동 넘김 정지", "Pause auto-play"], ["자동 넘김 재생", "Resume auto-play"], ["노출 중인 배너가 없습니다", "No banners are live"], ["관리자 페이지에서 메인 배너를 켜 주세요.", "Turn on a main banner in the admin page."], ["체크인", "Check-in"], ["체크아웃", "Check-out"], ["성인", "Adults"], ["어린이", "Children"], ["프로모션 코드", "Promo code"], ["선택 입력", "Optional"], ["객실 검색", "Search rooms"], ["체크인과 체크아웃 날짜를 모두 선택해 주세요.", "Please choose both a check-in and a check-out date."], ["체크아웃은 체크인 다음 날 이후여야 합니다.", "Check-out must be at least one day after check-in."], ["전체 오퍼 →", "All offers →"], ["전체 객실 →", "All rooms →"], ["다이닝 전체 →", "All dining →"], ["시설 안내 →", "All facilities →"], ["진행 중인 오퍼가 없습니다.", "There are no current offers."], ["자세히 보기", "View details"], ["객실 타입", "Room types"], ["객실 등급", "Room category"], ["면적", "Size"], ["기준 인원", "Occupancy"], ["침대", "Bed"], ["전망", "View"], ["전체", "All"], ["이 객실 예약", "Book this room"], ["/ 1박", "/ night"], ["위치", "Location"], ["운영 시간", "Hours"], ["좌석", "Seats"], ["예약 문의", "Reservations"], ["공지", "Notice"], ["이벤트", "Event"], ["보도", "Press"], ["고정", "Pinned"], ["분류", "Category"], ["공지 제목 검색", "Search notices by title"], ["제목 검색", "Search titles"], ["조건에 맞는 게시물이 없습니다.", "No posts match."], ["닫기", "Close"], ["예약 사이트로 이동", "Continue to booking site"], ["투숙 기간", "Stay"], ["인원", "Guests"], ["프로모션", "Promo"], ["부킹 엔진은 별도 사이트입니다. 홈페이지는 아래 주소처럼 검색 조건만 넘기고, 재고 조회와 결제는 부킹 엔진에서 처리합니다.", "The booking engine is a separate site. This website only passes your search to the address below; availability and payment are handled there."], ["데모 주소라 실제 페이지는 열리지 않습니다", "Demo address, so no real page will open"], ["부킹 엔진 열기 ↗", "Open booking engine ↗"], ["기간", "Period"], ["요금", "Rate"], ["포함 내역", "Includes"], ["코드", "Code"], ["이 오퍼로 예약", "Book this offer"], ["오늘 하루 보지 않기", "Don't show again today"], ["상시", "Ongoing"], ["자동차", "By car"], ["버스", "Bus"], ["주차", "Parking"], ["지상 60대, 전기차 충전 6면", "60 outdoor spaces, 6 EV chargers"], ["전화", "Phone"], ["시즌 한정 패키지와 연박 혜택을 확인하세요. 오퍼를 선택하면 프로모션 코드가 적용된 상태로 예약 사이트로 이동합니다.", "Seasonal packages and long-stay benefits. Choose an offer and you go to the booking site with its promo code applied."], ["디럭스부터 독채 트리피카 스위트까지 6개 타입, 총 42실. 요금은 비수기 주중 1박 기준 최저가입니다.", "Six room types and 42 rooms, from Deluxe to the stand-alone Tripica Suite. Rates are the lowest off-season weekday price per night."], ["올데이 다이닝부터 암반 위 파이어 테라스까지, 리조트 안 네 곳의 레스토랑과 바.", "Four restaurants and bars on the grounds, from all-day dining to the Fire Terrace on bare rock."], ["자쿠지와 파이어 피트, 숲길은 투숙객 누구나 추가 요금 없이 이용할 수 있습니다. 배럴 사우나만 예약제입니다.", "The jacuzzi, fire pit and forest trail are free for all guests. Only the barrel sauna needs a reservation."], ["소나무 숲 골짜기에 객실동이 흩어져 있는 42실 규모의 포레스트 리트릿.", "A 42-room forest retreat with guest houses scattered through a pine valley."], ["숲의 지형을 그대로 따라 지은 호텔", "A hotel built to follow the shape of the forest"], ["트리피카 호텔은 2019년 제주의 소나무 숲 골짜기에 문을 열었습니다. 암반을 깎지 않고 그 위에 본관을 올렸고, 객실동은 나무 사이 빈터를 찾아 하나씩 놓았습니다.", "Tripica Hotel opened in 2019 in a pine valley on Jeju. The main building sits on the bedrock without cutting it, and each guest house was placed in a clearing between the trees."], ["벽돌과 노출 콘크리트, 원목으로 마감한 공간에 드로잉과 판화를 걸었습니다. 낮에는 숲길을 걷고, 해가 지면 화로 옆에 앉아 불을 보는 느린 하루를 준비합니다.", "Brick, exposed concrete and solid wood, hung with drawings and prints. Walk the forest trail by day and sit by the fire after dark."], ["개관", "Opened"], ["2019년 4월", "April 2019"], ["규모", "Buildings"], ["본관 1동, 객실동 9동", "1 main building, 9 guest houses"], ["42실 (스위트 6실)", "42 rooms (6 suites)"], ["등급", "Rating"], ["5성 (더미)", "5-star (dummy)"], ["리조트 야경 전경", "Aerial night view of the retreat"], ["대표전화 02-000-0000", "Main 02-000-0000"], ["객실예약 02-000-0001", "Reservations 02-000-0001"], ["스페셜 오퍼", "Special offers"], ["객실 예약", "Book a room"], ["오시는 길", "Getting here"], ["공지사항", "Notices"], ["이용약관", "Terms of use"], ["개인정보처리방침", "Privacy policy"], ["관리자", "Admin"], ["(주)트리피카호텔앤리조트", "Tripica Hotel & Resort Co., Ltd."], ["대표 홍길동", "CEO Hong Gil-dong"], ["사업자등록번호 000-00-00000", "Business reg. no. 000-00-00000"], ["본 페이지의 모든 정보는 구현 테스트용 더미 데이터입니다.", "Everything on this page is dummy data for an implementation test."], ["디럭스", "Deluxe"], ["프리미어", "Premier"], ["스위트", "Suite"], ["디럭스 더블", "Deluxe Double"], ["디럭스 트윈", "Deluxe Twin"], ["프리미어 더블", "Premier Double"], ["패밀리 트윈", "Family Twin"], ["주니어 스위트", "Junior Suite"], ["트리피카 스위트", "Tripica Suite"], ["성인 2인", "2 adults"], ["성인 3인", "3 adults"], ["성인 2인 + 어린이 1인", "2 adults + 1 child"], ["성인 4인", "4 adults"], ["성인 2인 + 어린이 2인", "2 adults + 2 children"], ["킹 1", "1 king"], ["퀸 1 + 싱글 1", "1 queen + 1 single"], ["퀸 2", "2 queens"], ["킹 1 + 소파베드", "1 king + sofa bed"], ["킹 1 + 퀸 1", "1 king + 1 queen"], ["포레스트 뷰", "Forest view"], ["가든 뷰", "Garden view"], ["밸리 뷰", "Valley view"], ["파노라마 밸리 뷰", "Panoramic valley view"], ["천장까지 닿는 창으로 소나무 숲이 들어오는 기본 객실. 침대 발치 벤치와 원목 사이드 테이블을 두었습니다.", "Our standard room, with floor-to-ceiling windows onto the pines, a bench at the foot of the bed and solid wood side tables."], ["월넛 헤드보드의 퀸과 싱글 침대를 나란히 둔 객실. 오후 내내 볕이 드는 남향입니다.", "A queen and a single bed side by side with walnut headboards. South-facing, with sun all afternoon."], ["돌담 정원 쪽으로 난 코너 객실. 두 면의 창에서 계절이 바뀌는 숲을 볼 수 있습니다.", "A corner room facing the stone-wall garden, with windows on two sides."], ["계곡을 향한 가족형 객실. 유아 침구와 스텝 스툴을 무료로 대여합니다.", "A family room facing the valley. Infant bedding and step stools are free to borrow."], ["거실과 침실이 나뉜 스위트. 투숙 중 라운지 조식과 해피아워가 포함됩니다.", "A suite with separate living room and bedroom. Lounge breakfast and happy hour are included."], ["언덕 가장 위쪽의 독채. 전용 데크에 자쿠지와 배럴 사우나를 갖춘 시그니처 객실입니다.", "A stand-alone house at the top of the hill, with a jacuzzi and barrel sauna on its private deck."], ["더 테이블", "The Table"], ["글라스 룸", "The Glass Room"], ["라이트 가든 라운지", "Light Garden Lounge"], ["파이어 테라스", "Fire Terrace"], ["올데이 다이닝", "All-day dining"], ["프라이빗 다이닝", "Private dining"], ["라운지 & 바", "Lounge & bar"], ["바비큐", "Barbecue"], ["본관 1층", "Main building, 1F"], ["본관 필로티", "Main building colonnade"], ["암반 테라스", "Rock terrace"], ["조식 07:00–10:00", "Breakfast 07:00–10:00"], ["런치 12:00–14:30", "Lunch 12:00–14:30"], ["디너 18:00–21:30", "Dinner 18:00–21:30"], ["런치 12:00", "Lunch 12:00"], ["디너 18:30 (예약제)", "Dinner 18:30 (by reservation)"], ["10:00–24:00 (점등 17:30)", "10:00–24:00 (lights on 17:30)"], ["17:30–22:00 (우천 시 휴장)", "17:30–22:00 (closed in rain)"], ["64석", "64 seats"], ["룸 2실, 각 10인", "2 rooms, 10 guests each"], ["48석", "48 seats"], ["36석", "36 seats"], ["암반과 노출 콘크리트를 마주한 창가에서 강원 제철 식재료로 차린 코스를 냅니다.", "Seasonal Gangwon produce served as a course, at windows facing bedrock and exposed concrete."], ["수집한 유리 공예품으로 창턱을 채운 별실. 가족 모임과 소규모 행사에 맞춥니다.", "A private room with a sill full of collected glassware, for family gatherings and small events."], ["전구 수만 개를 감은 나무 아래 야외 라운지. 뱅쇼와 시그니처 칵테일을 냅니다.", "An outdoor lounge under a tree wrapped in tens of thousands of lights, serving mulled wine and signature cocktails."], ["바위 위 화로 옆에서 즐기는 숯불 그릴 세트. 장작은 직원이 계속 채워 드립니다.", "A charcoal grill set beside the fire pit on the rock. Staff keep the firewood stocked."], ["야외 자쿠지", "Outdoor Jacuzzi"], ["배럴 사우나", "Barrel Sauna"], ["파이어 피트", "Fire Pit"], ["라이트 가든", "Light Garden"], ["포레스트 트레일", "Forest Trail"], ["갤러리 라운지", "Gallery Lounge"], ["포레스트 데크", "Forest deck"], ["리조트 외곽", "Around the grounds"], ["사계절 온수", "heated year-round"], ["예약제", "by reservation"], ["일몰–22:00", "Sunset–22:00"], ["점등 17:30–24:00", "Lit 17:30–24:00"], ["일출–일몰", "Sunrise–sunset"], ["눈 덮인 숲을 보며 들어가는 38도 온수 자쿠지", "A 38°C jacuzzi looking out on the snowy forest"], ["장작 스토브로 데우는 핀란드식 건식 사우나", "A Finnish dry sauna heated by a wood stove"], ["투숙객 누구나 앉아 쉴 수 있는 화로와 테이블", "A fire pit and tables open to all guests"], ["겨울 시즌 한정으로 불을 밝히는 산책 동선", "A walkway lit for the winter season only"], ["객실동을 한 바퀴 도는 1.8km 숲길, 약 40분", "A 1.8 km trail around the guest houses, about 40 minutes"], ["소장 드로잉과 판화를 걸어 둔 투숙객 라운지", "A guest lounge hung with drawings and prints from the collection"], ["제주국제공항", "Jeju International Airport"], ["Google 지도에서 열기 ↗", "Open in Google Maps ↗"], ["길찾기 ↗", "Get directions ↗"], ["이 미리보기 화면에서는 외부 지도를 불러올 수 없어 링크로 대신합니다. 실제 사이트에서는 이 자리에 Google 지도가 표시됩니다.", "This preview cannot load an external map, so a link stands in. On the live site a Google map appears here."], ["서울특별시 강서구", "Gangseo-gu, Seoul"], ["마곡중앙로 161-8", "161-8 Magokjungang-ro"], ["서울 강서구 마곡중앙로 161-8", "161-8 Magokjungang-ro, Gangseo-gu, Seoul"], ["7층 제오씨 711호", "7F, Unit 711"], ["상세 주소", "Unit"], ["공항", "Airport"], ["김포국제공항 인근 (서울 강서구 마곡지구)", "Near Gimpo International Airport (Magok, Gangseo-gu, Seoul)"], ["위치는 예시로 등록한 주소입니다", "The location is an example address"], ["서울특별시 강서구 마곡중앙로 161-8 7층 제오씨 711호 (예시 주소)", "7F Unit 711, 161-8 Magokjungang-ro, Gangseo-gu, Seoul (example address)"]];
+const norm=s=>s.replace(/\s+/g,' ').trim(),DM=new Map(DICT.map(([k,v])=>[norm(k),v]));
+function trs(s){const n=norm(s);if(!/[가-힣]/.test(n))return null;if(DM.has(n))return DM.get(n);const a=n.split(' · ');return a.length>1&&a.some(x=>DM.has(x))?a.map(x=>DM.get(x)??x).join(' · '):null}
+function i18n(){const en=LANG=='en'&&document.body.dataset.r!='admin',w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))continue;
+  if(en){if(n.__en===n.nodeValue)continue;const t=trs(n.nodeValue);if(t!=null){n.__ko=n.nodeValue;const m=n.nodeValue.match(/^(\s*)[\s\S]*?(\s*)$/);n.nodeValue=n.__en=m[1]+t+m[2]}}
+  else if(n.__ko!==undefined&&n.nodeValue===n.__en){n.nodeValue=n.__ko;n.__en=undefined}}
+ for(const el of document.body.querySelectorAll('[aria-label],[placeholder]'))for(const a of ['aria-label','placeholder']){const v=el.getAttribute(a);if(v==null)continue;const k='__'+a;
+  if(en){const t=trs(v);if(t!=null){el[k]=v;el.setAttribute(a,t)}}else if(el[k]&&trs(el[k])===v)el.setAttribute(a,el[k])}}
+new MutationObserver(i18n).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-label','placeholder']});
+route();
+</script>
+</body>
+</html>
